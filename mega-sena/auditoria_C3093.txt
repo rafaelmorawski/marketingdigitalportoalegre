@@ -1,0 +1,88 @@
+AUDITORIA INDEPENDENTE — 86/86 verificações conferem
+
+OK    concursos contíguos 1..n
+OK    datas estritamente crescentes
+OK    6 dezenas distintas entre 1 e 60
+OK    bolas em ordem crescente na planilha (100%)
+OK    cabeçalho (período e totais)
+OK    Apêndice A: todas as linhas conferem com a planilha
+OK    Tabela A: total, eras, z, P_enc e P(>10%) das 60 dezenas
+OK    τ e w do Empirical Bayes (4.4)
+OK    4.2: X² bruto/corrigido e p (total, era 1, era 2)
+OK    4.1 ranking total (mais)
+OK    4.1 ranking total (menos)
+OK    4.1 ranking era 2 (mais)
+OK    4.1 ranking era 2 (menos)
+OK    Tabela B: janelas, atraso atual, atraso máximo (e onde), última saída, intervalo médio
+OK    Intervalos observados e média
+OK    Maior intervalo da história
+OK    5.1 maiores atrasos atuais
+OK    5.2 maiores atrasos da história (top 10)
+OK    5.3 ciclos completos (n, média, mediana, mín, máx)
+OK    5.3 últimos 8 ciclos
+OK    5.3 ciclo aberto (início, duração, faltantes)
+OK    3.6 ciclo teórico: média e mediana
+OK    3.6 P(ciclo <= k)
+OK    3.1 probabilidades de 0 a 6 acertos
+OK    3.2 apostas de 6 a 20 dezenas
+OK    3.5 sobreposição entre dois concursos
+OK    7.1 máximo e mínimo de pares
+OK    7.1 15 pares mais frequentes
+OK    7.1 10 pares menos frequentes
+OK    7.2 trios com o máximo de saídas
+OK    7.2 trios que nunca saíram
+OK    7.3 sobreposição entre todos os pares de concursos
+OK    7.3 lista de pares de concursos com 5 em comum
+OK    7.4 repetição por defasagem (1, 2, 3, 4, 5, 10)
+OK    7.4 concursos com 2+ repetidas (total, eras, defasagens 2 e 3) e esperados exatos
+OK    7.4 Markov por dezena
+OK    Apêndice B.2 Pares (fórmula fechada)
+OK    Apêndice B.3 Baixas (01-30) (fórmula fechada)
+OK    Apêndice B.4 Dezenas <= 31 (fórmula fechada)
+OK    Apêndice B.5 Primos (fórmula fechada)
+OK    Apêndice B.6 Pares consecutivos (fórmula fechada)
+OK    Apêndice B.7 Linhas distintas (fórmula fechada)
+OK    Apêndice B.8 Finais distintos (fórmula fechada)
+OK    Apêndice B.9 Moldura (fórmula fechada)
+OK    Apêndice B.10 Múltiplos de 3 (fórmula fechada)
+OK    Apêndice B.11 Múltiplos de 5 (fórmula fechada)
+OK    Apêndice B.12 Fibonacci (fórmula fechada)
+OK    Apêndice B.13 Amplitude (maior - menor) (fórmula fechada)
+OK    Apêndice B.1 soma (programação dinâmica)
+OK    10.1 concursos com ganhador, total de ganhadores, máximo
+OK    10.1 distribuição de ganhadores
+OK    10.1 sequências de acúmulo (n, média, maior)
+OK    10.1 situação atual do acúmulo
+OK    10.2 maiores prêmios individuais
+OK    10.3 arrecadação, prêmios e payout do período
+OK    10.3 payout por ano
+OK    10.4 preço implícito antes do C2887
+OK    10.4 preço implícito desde o C2887 
+OK    10.6 Mega da Virada (dezenas, ganhadores, prêmio, arrecadação)
+OK    10.8 entradas por UF
+OK    Resumo 13: acumulado após o último concurso
+OK    12.4 SHA-256 do pré-registro confere com o bloco publicado
+OK    12.4 lista P10 = 10 maiores da era 2, sem empate na fronteira
+OK    12.4 média prevista e poder
+OK    12.4 variância 0,7627 por sorteio (hipergeométrica)
+OK    2.2 intervalos entre sorteios (dias)
+OK    2.3 sorteios por ano
+OK    3.7 esperado por par e por trio
+OK    7.3 coluna "Esperado" (exata)
+OK    7.4 coluna "Esperado" (exata)
+OK    6.2 tabela observado x teórico
+OK    6.3 tabela observado x teórico
+OK    6.4 tabela observado x teórico
+OK    6.5 tabela observado x teórico
+OK    6.6a tabela observado x teórico
+OK    6.6b tabela observado x teórico
+OK    6.6c tabela observado x teórico
+OK    6.6d tabela observado x teórico
+OK    6.7a tabela observado x teórico
+OK    6.7b tabela observado x teórico
+OK    4.3 matriz de Spearman entre os 4 sub-blocos da era 2
+OK    4.3 correlações de persistência (metades, eras, média dos sub-blocos)
+OK    MS-H02 backtest com desempate fixo (tolerância de desempate)
+OK    MS-H02 backtest sem depender do desempate (exato)
+OK    10.5 modelo de popularidade: R² na amostra
+OK    10.5 Tabela C: multiplicador das 60 dezenas
