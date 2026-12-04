@@ -13,20 +13,26 @@ ESCOLHIDAS = ["coluna±10"]   # única hipótese que sobreviveu à correção do
 PREV, LOG = "data/lentes_previsoes.json", "data/lentes_forward.csv"
 
 def prever(conc):
-    M = carregar_historico()["D"]; t = len(M)
+    h = carregar_historico(); cs = h["concursos"]; t = sum(1 for c in cs if c < conc)   # só concursos ANTERIORES ao alvo
+    if t == 0 or cs[t - 1] != conc - 1: sys.exit(f"para prever o C{conc} é preciso ter o C{conc-1} (último: C{cs[-1]})")
+    M = h["D"][:t]
     S = dict(zip(LENTES, scores(M, None, t)))
     prev = json.load(open(PREV)) if os.path.exists(PREV) else {}
+    if str(conc) in prev: sys.exit(f"já há previsão registrada para o C{conc}; não sobrescrevo")
     prev[str(conc)] = {nm: sorted(int(x) for x in top50(S[nm])) for nm in ESCOLHIDAS}
-    json.dump(prev, open(PREV, "w")); print("previsões gravadas para o C%d (usando dados até C%d)" % (conc, len(M)))
+    json.dump(prev, open(PREV, "w")); print("previsões gravadas para o C%d (usando dados até C%d)" % (conc, cs[t - 1]))
     for nm, v in prev[str(conc)].items(): print(f"{nm:15s}", " ".join(f"{x:02d}" for x in v))
 
 def conferir(conc, dez):
     r = set(int(x) for x in dez.split()); prev = json.load(open(PREV))[str(conc)]
     novo = not os.path.exists(LOG)
-    with open(LOG, "a", newline="") as f:
-        w = csv.writer(f)
-        if novo: w.writerow(["concurso"] + ESCOLHIDAS)
-        lin = [len(r & set(prev[nm])) for nm in ESCOLHIDAS]; w.writerow([conc] + lin)
+    ja = set() if novo else {row[0] for row in list(csv.reader(open(LOG)))[1:]}
+    lin = [len(r & set(prev[nm])) for nm in ESCOLHIDAS]
+    if str(conc) not in ja:                       # conferir de novo o mesmo concurso não duplica a linha
+        with open(LOG, "a", newline="") as f:
+            w = csv.writer(f)
+            if novo: w.writerow(["concurso"] + ESCOLHIDAS)
+            w.writerow([conc] + lin)
     print("acertos:", dict(zip(ESCOLHIDAS, lin)), "(esperado 10,00 cada)")
     d = list(csv.DictReader(open(LOG))); n = len(d)
     for nm in ESCOLHIDAS:

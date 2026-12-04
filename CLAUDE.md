@@ -69,7 +69,7 @@ J (espiral, 10), F (cobertura da falha, 5), U1 (impopular), E1 (edge das três l
 
 **Decisões dele a respeitar:** quer acompanhar **cada grupo separado** a cada resultado; quer manter os J fixos; gosta da lógica da espiral; quer que se pense em "construções com uma razão de existir". Ele aceita que "só a sorte ganha".
 
-**Pendências (atualizado em 17/10/2026):** (1) quando sair o C2989 (19/10), rodar `python3 lab/robo.py` (confere por grupo, ledger, painel, semáforos e lente pré-registrada coluna±10); (2) fechar a grade do C2989 com orçamento e grupos definidos pelo Rafael (J fixo; candidatos K10, R10, J+5 em `data/`); (3) acompanhar a lente coluna±10 em dados novos (efeito ~0,25 pp, só confirmável com milhares de sorteios); (4) acompanhar o acumulado (retorno esperado ≈ 62% do preço a R$ 14 mi); (5) perguntas abertas em `relatorios/100_PERGUNTAS.md`.
+**Pendências (atualizado em 04/12/2026):** (1) quando sair o C3007, rodar `python3 lab/robo.py` com a planilha nova da Caixa em `data/Lotomania.csv` (a API da Caixa responde 403 a este ambiente desde dez/2026) ou `python3 lab/robo.py --concurso 3007 --dezenas "..." --data dd/mm/aaaa`: confere os grupos, a lente coluna±10 e as projeções B1–B6 registradas ANTES do sorteio, e registra as do C3008; (2) não se sabe que jogos o Rafael apostou de C2989 a C3006: o ledger desses sorteios está marcado "acompanhamento (aposta não confirmada)"; a grade conferida segue `data/jogos_C2988.json` + K10, R10 e J+5; (3) testes forward em andamento: lente coluna±10 (C2989: 8 acertos) e projeções B1–B6 (`data/projecoes_forward.csv`); regra: 100 sorteios, |z| > 2,99 e replicação 50+50; (4) o C3006 teve ganhador dos 20 (R$ 5,05 mi): o prêmio recomeça baixo e o retorno esperado cai para perto de R$ 0,61 + R$ 0,089 por milhão de prêmio; (5) perguntas abertas em `relatorios/100_PERGUNTAS.md` (50 respondidas, 17 parciais, 33 abertas).
 
 ---
 
@@ -108,11 +108,11 @@ requirements.txt           numpy, scipy, scikit-learn
 .claude/agents/            auditor-estatistico, cacador-de-hipoteses, construtor-de-grades
 .claude/skills/            novo-resultado, pre-registro, auditar-hipotese, construir-grade, risco-orcamento, validar-dados, formalizar-lean
 .github/workflows/         testes.yml (testes de regressão a cada push)
-tests/                     test_referencia.py (números de referência, integridade dos dados, piso garantido, compilação das provas Lean)
+tests/                     test_referencia.py (números de referência, dados, piso garantido, provas Lean), test_movimento.py (projeção sem vazamento, desempate aleatório)
 lean/                      Lotomania.lean: provas verificadas em Lean 4 (espelho soma 20 e garante ≥10; 0 de T ⇔ 20 do espelho; 1 em 11.372.636 = arredondamento de 11.372.635,89…; garantir 15+ ≥88 jogos, 19+ ≥341.952)
 data/
-  Lotomania.csv            planilha da Caixa até o C2987 (latin-1; com ganhadores e rateios)
-  historico.csv            C1–C2988 baixado da API (conferência independente; bate 2.987/2.987)
+  Lotomania.csv            planilha da Caixa até o C3006 (latin-1; com ganhadores e rateios; bate com a API em C1–C2988)
+  historico.csv            C1–C2988 baixado da API (conferência independente); `lab/atualizar_api.py` completa quando a API voltar
   historico_ordem.csv      ORDEM de saída das bolas, C1–C2988
   extras.csv               sorteios depois do fim da planilha (já tem C2987 e C2988)
   jogos_C2988.json         os 24 jogos apostados, com grupos e razões
@@ -121,16 +121,19 @@ data/
   jogos_J_mais5.json       J fixo + 5 jogos novos complementares
   ledger_grupos.csv        melhor e média por grupo e concurso
   painel_log.csv, lentes_previsoes.json, lentes_forward.csv, semaforo_estado.json
+  projecoes_previsoes.json, projecoes_forward.csv   projeções B1–B6 registradas antes de cada sorteio e o placar forward
 docs/                      biblioteca A–I (I = mais recente)
 lab/
   dados.py, ferramentas.py, conferir.py, painel_predicao.py       (pacote original)
-  robo.py                  fluxo completo ao sair resultado (API → conferência → painel → semáforos → pré-registro)
+  robo.py                  fluxo completo ao sair resultado (planilha/extras/API → conferência → grupos K10/R10/J+5 → previsões
+                           registradas → painel → semáforos → previsões do próximo, só depois do último resultado conhecido)
+  movimento.py, projecao.py   movimentação sorteio a sorteio (18 testes) e projeção do próximo por B1–B6 (teste forward)
   construtor.py            construtor geral (fixos + N novos, 3 bancos, controle, piso, 20-ou-0)
   relogio.py, grupo_k10.py, sequencial.py, curva_tamanho.py       (estudos de construção)
   garantia.py, poder.py, zero_acertos.py, risco.py                (garantia mínima, poder estatístico, prêmio de 0, risco)
   bateria_historico.py, bateria_ordem.py, macro_micro.py, semaforo.py, aprendizado_online.py, walkforward_adaptativo.py, lentes_forward.py,
   repeticoes.py, repetidas.py, repetidas_janela.py, hc_historico_vs_sintetico.py        (testes pré-registrados)
-  validar_dados.py, ler_xlsx.py, baixar.py, baixar_ordem.py, perguntas.py       (dados e utilitários)
+  validar_dados.py, ler_xlsx.py, atualizar_api.py, baixar.py, baixar_ordem.py, perguntas.py       (dados e utilitários)
 relatorios/                conferência por concurso, PREREG_*.md, 100_PERGUNTAS.md, SEMAFORO_C*.md e resultados
 ```
 
@@ -178,3 +181,18 @@ Tudo que este projeto mostra de "ganho" é **cobertura em sorteios simulados uni
 5. Endpoint "último resultado" da Caixa atrasa: consultar o concurso pelo número. Planilha xlsx da Caixa traz células inválidas ('-'): usar `lab/ler_xlsx.py`.
 
 **Como trabalhar com as ferramentas:** ao sair resultado → skill `novo-resultado` (`lab/robo.py`); grade nova → skill `construir-grade` (`lab/construtor.py`); antes de afirmar padrão → agente `auditor-estatistico`; ideia nova do Rafael → `cacador-de-hipoteses` + skill `pre-registro`; antes de fechar uma aposta → skill `risco-orcamento`; dado novo → skill `validar-dados`; afirmação matemática exata → skill `formalizar-lean` (só vale "provado" com `lean` saindo 0 e sem `sorry`). Rodar `python3 -m unittest discover -s tests` antes de commitar (o GitHub roda o mesmo a cada push).
+
+---
+
+## 12. APRENDIZADOS DE 04/12/2026 (relatório: `relatorios/PREREG_movimento.md`)
+
+**Dados:** planilha da Caixa até o C3006 (02/12/2026), 0 divergências com a API em C1–C2988. A API e todo o domínio caixa.gov.br respondem **403** a este ambiente (firewall do site, não o proxy): a planilha enviada pelo Rafael é a fonte; `lab/robo.py` avisa e segue com ela.
+
+**Movimentação sorteio a sorteio: sem sinal** (18 testes pré-registrados, nenhum passa |z| > 2,99). Rotação numérica (99 deslocamentos) p = 0,45; rotação no volante p = 0,44; transição dezena→dezena p = 0,94; taxa de sair por atraso constante (20,0% de 0 a 29 sorteios de atraso; p = 0,66); atrasos seguidos sem correlação (p = 0,16); pares de dezenas sem excesso nem falta (p = 0,995). Seis métodos de projeção (análogos do último sorteio e dos 3 últimos, Markov empírico, rotação, ritmo e conjunto), em walk-forward de 2.506 sorteios: top-20 entre 3,946 e 4,015 (esperado 4,00) e top-50 entre 9,984 e 10,019 (esperado 10,00); z entre −1,68 e +0,48. Calibrados num histórico sintético e com teste de vazamento.
+
+**18 sorteios novos (C2989–C3006):** grupos dentro do esperado (J: melhor médio 13,06, igual ao esperado; K10: 4 sorteios com 15+, um 16; nenhum 17+ em nenhum grupo). Ciclo iniciado no C2978 seguia aberto no C3006 (29 sorteios), faltando só a 88 desde o C2999: normal (uma dezena fica 8 sorteios fora em ~17% das vezes).
+
+**Erros corrigidos (viram regra):**
+6. Previsão para teste forward só pode ser registrada **depois do último resultado conhecido e antes do sorteio alvo**, usando só concursos anteriores ao alvo (`lentes_forward.prever` usava todo o histórico carregado; `projecao.py` grava `gerado_em` e recusa sobrescrever).
+7. `conferir.py`: o título do ciclo era fixo ("C2978") e, num ciclo recém-fechado, "faltam agora" saía com 100 dezenas; corrigidos (`estado_ciclo` devolve `inicio_atual`).
+8. HTTP 403 da Caixa não é "concurso não publicado": o robô distingue e avisa.

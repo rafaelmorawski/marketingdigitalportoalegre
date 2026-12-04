@@ -2,7 +2,7 @@
 
 ✅ respondida · 🟡 parcial · ⚪ aberta · ★ prioridade alta entre as abertas
 
-**Total 100: 44 respondidas, 17 parciais, 39 abertas (17 de prioridade alta).**
+**Total 100: 50 respondidas, 17 parciais, 33 abertas (14 de prioridade alta).**
 
 ## 1. O globo é uniforme? (integridade)
 
@@ -28,15 +28,15 @@
 | 13 | Dezenas quentes e frias persistem? | ✅ | não (janelas 5–100) |
 | 14 | As pendentes do ciclo saem mais? | ✅ | 19,93% vs 20,00% |
 | 15 | As repetidas do anterior passam de 4 por sorteio? | ✅ | não (20,07%) |
-| 16 | O tempo de espera de cada dezena é geométrico? | ⚪ |  |
-| 17 | Dezena atrasada volta mais (hazard por dezena)? | 🟡 | por evento: não; por dezena aberto |
+| 16 | O tempo de espera de cada dezena é geométrico? | ✅ | taxa por atraso constante (p=0,66); atrasos seguidos sem correlação (p=0,16) |
+| 17 | Dezena atrasada volta mais (hazard por dezena)? | ✅ | não: 20,0% com atraso de 0 a 29 sorteios |
 | 18 | Há periodicidade (FFT) na soma ou nas contagens? | ✅ | não |
 | 19 | Há sobredispersão em blocos de sorteios? | ✅ | 1,00 (binomial) |
 | 20 | A duração do ciclo bate com o esperado (24,4 vs 24,0)? | ✅ | sim |
-| 21 | Existe memória de segunda ordem (t depende de t−1 e t−2 juntos)? | ⚪ |  |
-| 22 | Pares de dezenas saem juntos além do acaso? | ⚪★ | co-ocorrência 100×100 |
-| 23 | Pares de dezenas se repelem? | ⚪★ |  |
-| 24 | Existem grupos (comunidades) de dezenas afins? | ⚪★ |  |
+| 21 | Existe memória de segunda ordem (t depende de t−1 e t−2 juntos)? | ✅ | análogos dos 3 últimos sorteios = acaso (z −1,03) |
+| 22 | Pares de dezenas saem juntos além do acaso? | ✅ | dispersão dos 4.950 pares = acaso (p=0,995) |
+| 23 | Pares de dezenas se repelem? | ✅ | mesmo teste: nem excesso nem falta de pares |
+| 24 | Existem grupos (comunidades) de dezenas afins? | 🟡 | pares = acaso; comunidades não testadas diretamente |
 
 ## 3. Formas do sorteio
 
@@ -56,7 +56,7 @@
 | 36 | Terminações (colunas) repetidas ou ausentes? | ✅ | sem desvio |
 | 37 | Primos, múltiplos de 3 e de 5? | ✅ | sem desvio |
 | 38 | Quantas dezenas em comum entre sorteios consecutivos? | ✅ | média 4,0 |
-| 39 | Deslocamento médio do sorteio t−1 para t no volante? | ⚪ |  |
+| 39 | Deslocamento médio do sorteio t−1 para t no volante? | ✅ | rotação numérica e no volante = acaso (p=0,45 e 0,44) |
 | 40 | A forma do sorteio muda com a posição no ciclo? | 🟡 | ciclo por fase: p=0,33 |
 
 ## 4. Predição

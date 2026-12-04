@@ -60,7 +60,7 @@ def main():
     antes = estado_ciclo(D_antes, c_antes)
     anterior = {int(x) for x in np.flatnonzero(D_antes[-1])}
     saiu_ciclo = sorted(res & set(antes["faltam"]))
-    depois = sorted(set(antes["faltam"]) - res) if not antes["completo"] else antes["faltam"]
+    depois = sorted(set(antes["faltam"]) - res)          # vazio = o ciclo fechou neste sorteio
 
     cfg = json.load(open(a.jogos, encoding="utf-8"))
     linhas, ledger = [], []
@@ -78,10 +78,10 @@ def main():
     for gid, nome, n, mx, mean, ac in linhas:
         texto.append(f"| {gid} — {nome} | {n} | {mx} | {mean:.2f} | {', '.join(f'{k}:{v}' for k, v in ac.items())} |")
     texto += ["", f"Todos os {len(todos)} jogos: melhor {max(todos)}, média {np.mean(todos):.2f} (esperado 10,00).", "",
-              f"## Ciclo (iniciado em C2978)",
+              f"## Ciclo (iniciado em C{antes['inicio_atual']})",
               f"- Antes do sorteio faltavam {len(antes['faltam'])}: {' '.join(f'{x:02d}' for x in antes['faltam'])}",
               f"- Saíram {len(saiu_ciclo)} delas: {' '.join(f'{x:02d}' for x in saiu_ciclo) or '—'} (esperado {0.2 * len(antes['faltam']):.1f})",
-              f"- Faltam agora {len(depois)}: {' '.join(f'{x:02d}' for x in depois)}",
+              (f"- Faltam agora {len(depois)}: {' '.join(f'{x:02d}' for x in depois)}" if depois else "- O ciclo FECHOU neste sorteio (as 100 dezenas saíram); o próximo sorteio abre um ciclo novo"),
               f"- Repetidas do sorteio anterior: {len(res & anterior)} {' '.join(f'{x:02d}' for x in sorted(res & anterior))} (esperado 4,0)", ""]
     print("\n".join(texto))
     os.makedirs(caminho("relatorios"), exist_ok=True)

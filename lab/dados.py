@@ -55,6 +55,7 @@ def estado_ciclo(D, concursos, inicio=2978):
     """Dezenas que ainda não saíram no ciclo iniciado no concurso `inicio` (reinicia ao completar 100)."""
     visto = np.zeros(100, dtype=bool)
     pos = 0
+    inicio_atual = inicio
     for c, linha in zip(concursos, D):
         if c < inicio:
             continue
@@ -63,5 +64,7 @@ def estado_ciclo(D, concursos, inicio=2978):
         if visto.all():
             visto[:] = False
             pos = 0
+            inicio_atual = c + 1
     faltam = [int(n) for n in np.flatnonzero(~visto)]
-    return {"faltam": faltam, "posicao": pos, "completo": len(faltam) == 100 or len(faltam) == 0}
+    return {"faltam": faltam, "posicao": pos, "inicio_atual": inicio_atual,
+            "completo": len(faltam) == 100 or len(faltam) == 0}
