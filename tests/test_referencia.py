@@ -8,6 +8,9 @@ from math import comb
 from fractions import Fraction
 from ferramentas import valido, P20, P19MAIS
 
+def ler_json(p):
+    with open(p, encoding="utf-8") as f: return json.load(f)
+
 def chance_exata(k, n=50, s=20, t=100):
     return Fraction(comb(s, k) * comb(t - s, n - k), comb(t, n))
 from dados import carregar_historico
@@ -41,14 +44,14 @@ class Jogos(unittest.TestCase):
     def test_arquivos_de_jogos_validos(self):
         achou = 0
         for f in glob.glob(os.path.join(RAIZ, "data", "jogos_*.json")):
-            d = json.load(open(f, encoding="utf-8"))
+            d = ler_json(f)
             js = [g["dezenas"] for gr in d["grupos"] for g in gr["jogos"]] if "grupos" in d else list(d["jogos"].values())
             for g in js:
                 achou += 1; self.assertEqual(len(set(g)), 50, f); self.assertTrue(0 <= min(g) and max(g) <= 99, f)
         self.assertGreater(achou, 0)
 
     def test_conferencia_c2988_reproduz(self):
-        d = json.load(open(os.path.join(RAIZ, "data", "jogos_C2988.json"), encoding="utf-8")); r = {4, 8, 13, 17, 21, 23, 28, 29, 30, 47, 70, 75, 78, 79, 80, 85, 89, 92, 95, 97}
+        d = ler_json(os.path.join(RAIZ, "data", "jogos_C2988.json")); r = {4, 8, 13, 17, 21, 23, 28, 29, 30, 47, 70, 75, 78, 79, 80, 85, 89, 92, 95, 97}
         J = [len(r & set(g["dezenas"])) for gr in d["grupos"] if gr["id"] == "J" for g in gr["jogos"]]
         self.assertEqual((max(J), round(float(np.mean(J)), 2)), (11, 9.9))
         todos = [len(r & set(g["dezenas"])) for gr in d["grupos"] for g in gr["jogos"]]
@@ -56,7 +59,7 @@ class Jogos(unittest.TestCase):
 
     def test_piso_garantido(self):
         from garantia import pior_sorteio
-        K = list(json.load(open(os.path.join(RAIZ, "data", "jogos_C2989_K10.json")))["jogos"].values())
+        K = list(ler_json(os.path.join(RAIZ, "data", "jogos_C2989_K10.json"))["jogos"].values())
         self.assertEqual(pior_sorteio([K[0], sorted(set(range(100)) - set(K[0]))], 30)[0], 10)   # jogo + espelho garantem 10
 
 if __name__ == "__main__":

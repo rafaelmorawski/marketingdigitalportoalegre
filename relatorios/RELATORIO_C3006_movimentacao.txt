@@ -1,0 +1,1021 @@
+RELATÓRIO — LABORATÓRIO LOTOMANIA DO RAFAEL
+Rodada de 04/12/2026: planilha nova até o C3006, movimentação sorteio a sorteio e projeção do C3007
+Gerado em: 2026-12-04 09:17 UTC (todas as saídas abaixo foram produzidas agora, rodando os comandos de novo)
+Repositório: rafaelmorawski/marketingdigitalportoalegre (privado) | branch ccr-f77a68f4-2fhy2t | commit 3c1b1af risco.py: mostra prêmio estimado com decimais
+Ambiente: contêiner Linux na nuvem (Claude Code), Python 3 com numpy, scipy e scikit-learn
+
+====================================================================================================
+1. RESUMO EXECUTIVO
+====================================================================================================
+- PEDIDO: observar do primeiro sorteio até hoje como os resultados "se movem" de um para o outro (rotação, aparições, ritmo)
+  e, a partir disso, montar a aparição do próximo sorteio como teste, chegando ao último (C3006) e projetando o C3007.
+- DADOS: planilha da Caixa até o C3006 (02/12/2026), 3.006 sorteios; C1–C2988 conferem 100% com a cópia da API.
+  A API e todo o domínio caixa.gov.br respondem HTTP 403 a este ambiente (firewall do site). A planilha passou a ser a fonte.
+- MOVIMENTAÇÃO (6 testes): rotação numérica, rotação no volante, transição dezena→dezena, taxa por atraso, atrasos
+  seguidos e pares de dezenas. Nenhum passa do acaso (p entre 0,16 e 0,995).
+- PROJEÇÃO (6 métodos x 2 métricas, walk-forward em 2.506 sorteios, C501–C3006): acertos das 20 projetadas entre 3,95 e
+  4,02 (acaso = 4,00) e do bilhete de 50 entre 9,98 e 10,02 (acaso = 10,00). Nenhum dos 18 testes passa |z| > 2,99.
+- CONCLUSÃO: em 3.006 sorteios, a passagem de um resultado para o seguinte é indistinguível de sorteios independentes.
+  Nada no resultado de hoje aponta o próximo. Relatório honesto: SEM SINAL.
+- PROJEÇÃO DO C3007: registrada às 08:31:59 UTC de 04/12/2026 (antes do sorteio), para teste forward; o robô confere.
+- 18 SORTEIOS NOVOS (C2989–C3006): grupos dentro do esperado; lente coluna±10 (registrada antes do C2989) fez 8 (esperado 10).
+- C3006 teve ganhador dos 20 (R$ 5,05 mi). Prêmio estimado do C3007: R$ 500 mil -> retorno esperado ≈ R$ 0,65 por bilhete
+  de R$ 3,00 (22% do preço); 24 jogos perdem em média ≈ R$ 56 por concurso.
+
+====================================================================================================
+2. DADOS: PLANILHA NOVA, VALIDAÇÃO E API
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ python3 -I lab/ler_xlsx.py Lotomania_12.xlsx /tmp/x.csv   (leitura da planilha enviada)
+----------------------------------------------------------------------------------------------------
+3007 linhas
+[código de saída: 0]
+
+----------------------------------------------------------------------------------------------------
+$ python3 lab/validar_dados.py   (contiguidade, 20 dezenas válidas, datas, comparação com a cópia da API)
+----------------------------------------------------------------------------------------------------
+3006 sorteios até C3006
+AVISO: 18 concursos fora de historico.csv (ex.: C2989)
+dados OK
+[código de saída: 0]
+
+----------------------------------------------------------------------------------------------------
+$ conferência da planilha contra a cópia da API (C1–C2988) e dos concursos novos
+----------------------------------------------------------------------------------------------------
+concursos na planilha: 1 a 3006 | contíguos: True
+divergências com a API em C1–C2988: 0
+concursos novos (sem conferência pela API): [2989, 2990, 2991, 2992, 2993, 2994, 2995, 2996, 2997, 2998, 2999, 3000, 3001, 3002, 3003, 3004, 3005, 3006]
+[código de saída: 0]
+
+----------------------------------------------------------------------------------------------------
+$ curl https://servicebus2.caixa.gov.br/portaldeloterias/api/lotomania/3007   (API da Caixa)
+----------------------------------------------------------------------------------------------------
+HTTP 403
+loterias.caixa.gov.br: HTTP 403
+[código de saída: 0]
+Leitura: 403 = o site recusa este datacenter (não é 'concurso não publicado', que daria 404/500).
+
+====================================================================================================
+3. PRÉ-REGISTRO (escrito ANTES de rodar os testes)
+====================================================================================================
+# Pré-registro — movimentação sorteio a sorteio e projeção do próximo (04/12/2026)
+
+Pedido do Rafael: observar, do C1 até hoje, como os sorteios "se movem" de um para o outro (rotação, aparições, ritmo) e montar
+a partir disso a aparição do próximo sorteio, como teste, chegando ao último sorteio (C3006) e projetando o próximo (C3007).
+
+Dados: C1–C3006 (planilha da Caixa de 02/12/2026; C1–C2988 conferidos com a API, 0 divergências).
+Regra de desempate em todo ranking: ALEATÓRIA (CLAUDE.md, seção 11, erro nº 1).
+
+## Família A — a movimentação existe além do acaso? (nulo: 200 históricos uniformes de 3.006 sorteios; p empírico)
+- A1 Rotação numérica: para cada deslocamento k = 1..99, quantas dezenas de t são (dezena de t−1) + k (mod 100). Esperado 4 por par de sorteios. χ² sobre os 99 deslocamentos.
+- A2 Rotação no volante (10×10, com volta): deslocamentos (linhas, colunas) ≠ (0,0), 99 deslocamentos. χ².
+- A3 Transição dezena → dezena (matriz 100×100 de t−1 para t). χ².
+- A4 Ritmo: chance de sair dado o atraso g (g = 0..29 e 30+). χ² de "taxa constante".
+- A5 Ritmo: correlação entre atrasos consecutivos da mesma dezena (Spearman agregado).
+- A6 Pares: dispersão das contagens dos 4.950 pares de dezenas que saem juntas (índice variância/média).
+
+## Família B — métodos de projeção (walk-forward C501–C3006: cada projeção usa só sorteios anteriores)
+Cada método dá uma nota às 100 dezenas; a projeção são as 20 de maior nota (top-20) e o bilhete as 50 de maior nota (top-50).
+- B1 Análogos-1: os 50 sorteios do passado mais parecidos com o último (dezenas em comum); nota = quantas vezes cada dezena saiu no sorteio SEGUINTE a eles.
+- B2 Análogos-3: idem, comparando os 3 últimos sorteios alinhados.
+- B3 Markov empírico: nota = soma, sobre as dezenas do último sorteio, do "lift" observado (quanto cada dezena saiu depois delas, acima de 20%).
+- B4 Rotação: o deslocamento k mais frequente até agora; projeção = último sorteio deslocado de k.
+- B5 Ritmo: nota = taxa histórica de sair com o atraso atual da dezena ("chegou a hora").
+- B6 Conjunto: média dos postos de B1–B5.
+Métricas: acertos do top-20 (esperado 4,00; dp 1,64) e do top-50 (esperado 10,00; dp 2,01); z = (média − esperado)/(dp/√n).
+
+## Decisão
+Total de 6 + 12 = 18 testes → Bonferroni p < 0,0028 (|z| > 2,99). Um teste só "passa" se cruzar o limiar E replicar nas duas metades (C501–C1753 e C1754–C3006) com o mesmo sinal.
+Calibração: os métodos B rodam também num histórico uniforme sintético (deve dar ≈ 4,00 e 10,00).
+Projeção do C3007: cada método B gera top-20 e top-50 com dados até o C3006, gravados em `data/projecoes_previsoes.json` antes do sorteio; o `lab/robo.py` confere e acumula em `data/projecoes_forward.csv` (regra: 100 sorteios novos, z ≥ 2,99 e replicação 50+50).
+
+====================================================================================================
+4. TESTE DE VAZAMENTO (a projeção não pode usar o sorteio que projeta)
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ python3 -m unittest tests.test_movimento -v
+----------------------------------------------------------------------------------------------------
+test_desempate_aleatorio (tests.test_movimento.SemVazamento.test_desempate_aleatorio) ... ok
+test_futuro_trocado_nao_muda_a_projecao (tests.test_movimento.SemVazamento.test_futuro_trocado_nao_muda_a_projecao) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.224s
+
+OK
+[código de saída: 0]
+Leitura: trocar todos os sorteios a partir de t por outros não muda nenhuma nota da projeção de t; desempate é aleatório.
+
+====================================================================================================
+5. COMANDO PRINCIPAL: ESTUDO DA MOVIMENTAÇÃO E DOS 6 MÉTODOS DE PROJEÇÃO
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ python3 lab/movimento.py 200   (família A com nulo de 200 históricos sintéticos; família B em walk-forward; calibração)
+----------------------------------------------------------------------------------------------------
+C1–C3006 (3006 sorteios) | 18 testes | Bonferroni p < 0.0028 (|z| > 2.99)
+
+FAMÍLIA A — a movimentação passa do acaso?
+  teste                                 real  média nulo       p
+  A1 rotação numérica                56.8790     63.6298   0.453
+  A2 rotação no volante              57.0849     63.5944   0.438
+  A3 transição dezena→dezena       6422.3193   6414.5449   0.935
+  A4 ritmo: taxa por atraso          33.1611     30.1420   0.657
+  A5 ritmo: atrasos seguidos          0.0065      0.0002   0.159
+  A6 pares: dispersão                 0.9680      0.9679   0.995
+  deslocamento numérico mais desviado: +91 (z +2.18; entre 99, o maior |z| esperado ≈ 2,5–3)
+  taxa de sair por atraso (0, 1, 2, 5, 10, 20, 30+ sorteios sem sair): [0.2006, 0.1976, 0.199, 0.1999, 0.1999, 0.2009, 0.1679]
+
+FAMÍLIA B — projeções walk-forward C501–C3006 (n = 2506); esperado top-20 = 4,00 e top-50 = 10,00
+  método            top-20      z  1ª metade  2ª metade |  top-50      z  1ª met.  2ª met. |  C2989–C3006
+  B1 análogos-1      3.946  -1.68      3.971      3.921 |  10.019  +0.48    9.992   10.046 |  3.72 / 10.28
+  B2 análogos-3      3.967  -1.03      3.975      3.958 |   9.992  -0.21    9.990    9.993 |  3.83 /  9.56
+  B3 markov          4.015  +0.47      4.015      4.015 |   9.984  -0.41    9.931   10.037 |  4.11 /  9.67
+  B4 rotação         4.011  +0.35      3.976      4.046 |   9.990  -0.26    9.964   10.015 |  4.17 /  9.78
+  B5 ritmo           3.987  -0.41      3.992      3.982 |   9.993  -0.18   10.022    9.963 |  3.78 /  9.39
+  B6 conjunto        4.001  +0.04      4.005      3.998 |   9.985  -0.37    9.984    9.986 |  3.44 /  9.72
+
+CALIBRAÇÃO: os mesmos métodos num histórico uniforme sintético do mesmo tamanho (deve dar ≈ 4,00 e 10,00)
+  B1 4.034/9.993 | B2 4.061/10.051 | B3 3.982/10.001 | B4 4.010/10.004 | B5 3.998/9.947 | B6 4.003/10.006
+[código de saída: 0]
+
+Como ler:
+- Família A: 'real' é a estatística no histórico; 'média nulo' é a média em 200 históricos sorteados ao acaso; p alto = igual ao acaso.
+- Família B: acertos médios das 20 dezenas de maior nota (top-20, acaso = 4,00) e das 50 (top-50, acaso = 10,00).
+  z = (média − acaso)/(desvio/√n). Limiar corrigido para 18 testes: |z| > 2,99. Nenhum método chega perto.
+- 'C2989–C3006': desempenho só nos 18 sorteios novos (amostra pequena, descritivo).
+- Calibração: os mesmos métodos num histórico sintético uniforme dão 4,00 e 10,00, então o código não cria nem destrói acerto.
+- Métodos: B1 = os 50 sorteios do passado mais parecidos com o último, e o que saiu logo depois deles; B2 = idem com os 3 últimos;
+  B3 = quanto cada dezena saiu depois de cada dezena do último sorteio; B4 = deslocamento (rotação) mais frequente;
+  B5 = taxa de sair com o atraso atual; B6 = média dos postos de B1–B5.
+
+====================================================================================================
+6. PROJEÇÃO DO C3007 (TESTE FORWARD, REGISTRADA ANTES DO SORTEIO)
+====================================================================================================
+Arquivo: data/projecoes_previsoes.json | dados usados: até o C3006 | registrada em 2026-12-04T08:31:59Z
+
+B1 análogos-1
+  top-20: 01 10 15 22 24 45 48 53 54 60 64 65 69 71 72 78 83 84 89 90
+  top-50: 00 01 03 09 10 13 14 15 20 22 23 24 33 36 38 42 45 46 47 48 49 50 51 53 54 56 59 60 61 62 64 65 66 67 69 71 72 74 76 77 78 79 81 83 84 85 89 90 98 99
+
+B2 análogos-3
+  top-20: 01 06 10 24 26 31 34 40 43 48 49 50 51 54 68 72 76 88 91 98
+  top-50: 01 02 06 07 10 14 16 17 18 19 20 21 23 24 26 28 31 34 35 36 37 40 41 42 43 46 48 49 50 51 52 53 54 61 64 67 68 71 72 76 77 79 80 82 84 88 89 91 96 98
+
+B3 markov
+  top-20: 11 13 24 26 31 38 41 43 44 47 48 49 53 54 61 76 79 82 85 92
+  top-50: 01 02 04 06 09 10 11 12 13 17 19 23 24 25 26 29 31 35 38 40 41 42 43 44 45 47 48 49 50 51 53 54 61 64 67 68 74 76 79 82 83 85 86 87 90 91 92 93 95 99
+
+B4 rotação
+  top-20: 03 04 05 11 12 19 29 41 50 53 56 72 74 75 77 82 88 92 93 98
+  top-50: 01 03 04 05 06 11 12 14 15 16 17 18 19 22 23 27 29 34 37 38 39 40 41 42 43 45 48 50 52 53 54 56 58 59 60 66 72 74 75 77 82 83 88 90 91 92 93 94 96 98
+
+B5 ritmo
+  top-20: 13 14 20 22 23 26 27 28 31 33 37 40 41 44 48 49 73 78 81 91
+  top-50: 00 01 02 03 04 06 07 09 11 12 13 14 20 21 22 23 24 25 26 27 28 29 31 33 37 38 40 41 44 48 49 50 53 59 62 63 65 69 70 73 78 81 83 84 86 89 91 95 97 99
+
+B6 conjunto
+  top-20: 01 10 11 24 26 31 40 41 48 49 50 53 54 64 67 72 74 82 91 98
+  top-50: 00 01 02 03 04 10 11 12 13 18 19 20 23 24 26 31 33 36 37 38 40 41 42 43 48 49 50 51 53 54 61 64 65 67 68 69 72 74 76 77 78 79 82 83 84 89 91 92 98 99
+
+Lente coluna±10 (pré-registrada desde 17/10/2026)
+  top-50: 01 02 03 04 06 10 11 12 14 17 18 22 23 24 28 30 31 38 40 43 45 46 48 49 51 52 54 55 60 62 65 66 69 71 72 73 74 75 76 78 79 81 83 86 87 91 92 93 94 96
+
+Pelo teste da seção 5, cada lista de 20 acerta em média 4 (como quaisquer 20 dezenas) e cada bilhete de 50, 10.
+Regra de decisão: após 100 sorteios novos, um método só conta se |z| > 2,99 e se repetir nas duas metades (50+50).
+Conferência: python3 lab/robo.py (planilha nova) ou python3 lab/robo.py --concurso 3007 --dezenas "..." --data 04/12/2026
+
+====================================================================================================
+7. OS 18 SORTEIOS NOVOS (C2989–C3006)
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ acompanhamento dos grupos (se tivessem sido apostados em todos os 18 sorteios)
+----------------------------------------------------------------------------------------------------
+grupo                média/jogo melhor médio  esperado  maior  sorteios 15+
+J (espiral, 10)           10.02        13.06     13.06     15             1
+24 jogos do C2988          9.91        13.39     13.85     15             2
+K10                       10.01        13.39     13.06     16             4
+R10                       10.01        13.22     13.06     15             2
+J + 5 novos (15)           9.97        13.11     13.44     15             1
+melhor jogo por sorteio (24 jogos): [14, 13, 14, 14, 13, 13, 14, 15, 13, 12, 14, 13, 13, 13, 13, 13, 15, 12]
+[código de saída: 0]
+
+----------------------------------------------------------------------------------------------------
+$ cat data/lentes_forward.csv   (lente coluna±10, registrada antes do C2989)
+----------------------------------------------------------------------------------------------------
+concurso,coluna±10
+2989,8
+[código de saída: 0]
+
+----------------------------------------------------------------------------------------------------
+$ estado do ciclo antes do C3007
+----------------------------------------------------------------------------------------------------
+ciclo iniciado no C2978, 29 sorteios até o C3006; faltam 1: 88
+leitura: uma dezena fica 8 sorteios sem sair em ~17% das vezes (0,8^8); no C3007 a 88 tem 20% como qualquer outra
+[código de saída: 0]
+
+Saída completa do robô nessa rodada (python3 lab/robo.py, processou C2989–C3006 pela planilha):
+AVISO: API da Caixa recusou o acesso (HTTP 403). Sigo com a planilha/extras; para um resultado novo, envie a planilha ou use --concurso/--dezenas.
+Concurso: C2989 (19/10/2026) 06 25 26 32 45 46 49 50 51 53 58 62 74 77 85 90 91 92 96 99 | grade: data/jogos_C2988.json
+Concurso: C2990 (21/10/2026) 04 06 11 19 25 27 29 32 35 37 42 52 63 66 67 70 76 80 81 99 | grade: data/jogos_C2988.json
+Concurso: C2991 (23/10/2026) 05 08 16 20 29 33 36 40 43 48 50 55 62 66 67 70 72 85 96 99 | grade: data/jogos_C2988.json
+Concurso: C2992 (26/10/2026) 03 05 07 15 22 23 24 36 37 39 42 44 45 47 49 50 69 74 83 90 | grade: data/jogos_C2988.json
+Concurso: C2993 (28/10/2026) 00 04 09 15 16 21 26 40 46 53 60 71 72 76 82 86 87 93 96 98 | grade: data/jogos_C2988.json
+Concurso: C2994 (30/10/2026) 03 04 05 07 13 14 18 22 32 34 43 50 52 58 73 75 84 85 87 90 | grade: data/jogos_C2988.json
+Concurso: C2995 (04/11/2026) 04 12 19 20 23 26 31 33 40 49 51 58 61 66 68 74 75 83 85 92 | grade: data/jogos_C2988.json
+Concurso: C2996 (06/11/2026) 11 13 16 25 29 34 35 36 39 40 49 63 66 76 77 83 90 92 93 95 | grade: data/jogos_C2988.json
+Concurso: C2997 (09/11/2026) 03 09 10 11 13 17 21 30 34 35 39 45 70 73 76 78 79 81 82 98 | grade: data/jogos_C2988.json
+Concurso: C2998 (11/11/2026) 01 08 18 25 26 28 34 40 44 49 50 52 54 72 78 80 81 82 85 94 | grade: data/jogos_C2988.json
+Concurso: C2999 (13/11/2026) 01 02 05 08 14 17 24 32 37 41 44 55 58 59 71 74 76 79 80 92 | grade: data/jogos_C2988.json
+Concurso: C3000 (16/11/2026) 00 05 07 11 19 21 24 36 37 38 46 48 59 69 74 75 81 92 95 99 | grade: data/jogos_C2988.json
+Concurso: C3001 (18/11/2026) 04 06 12 14 25 44 45 49 51 54 56 66 69 72 73 79 89 94 97 98 | grade: data/jogos_C2988.json
+Concurso: C3002 (23/11/2026) 22 23 28 34 35 37 41 44 48 49 58 62 73 74 77 83 85 91 93 98 | grade: data/jogos_C2988.json
+Concurso: C3003 (25/11/2026) 15 16 20 21 28 35 36 51 56 58 64 66 67 68 71 72 79 90 92 98 | grade: data/jogos_C2988.json
+Concurso: C3004 (27/11/2026) 10 17 18 28 32 34 35 43 46 51 54 58 60 61 65 77 79 82 87 94 | grade: data/jogos_C2988.json
+Concurso: C3005 (30/11/2026) 05 08 15 16 19 30 34 45 46 52 57 58 74 75 80 84 85 92 93 96 | grade: data/jogos_C2988.json
+Concurso: C3006 (02/12/2026) 01 02 07 12 13 14 20 21 28 38 50 59 62 65 81 83 84 86 91 97 | grade: data/jogos_C2988.json
+# Robô — C2989 a C3006
+
+## C2989 (19/10/2026): 06 25 26 32 45 46 49 50 51 53 58 62 74 77 85 90 91 92 96 99
+
+# Conferência do C2989
+
+Resultado: 06 25 26 32 45 46 49 50 51 53 58 62 74 77 85 90 91 92 96 99 (soma 1207, 11 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 14 | 10.20 | J1:7, J2:11, J3:14, J4:9, J5:9, J6:12, J7:8, J8:9, J9:13, J10:10 |
+| F — Cobertura da falha | 5 | 10 | 8.60 | F1:9, F2:10, F3:8, F4:9, F5:7 |
+| U — Impopular | 1 | 12 | 12.00 | U1:12 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 14 | 13.00 | Z1:12, Z2:14 |
+| N — Baixa sobreposição (19+) | 1 | 9 | 9.00 | N1:9 |
+| C — Consenso | 2 | 12 | 11.50 | CA:12, CB:11 |
+
+Todos os 24 jogos: melhor 14, média 10.25 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 10: 00 01 42 46 49 51 62 67 83 88
+- Saíram 4 delas: 46 49 51 62 (esperado 2.0)
+- Faltam agora 6: 00 01 42 67 83 88
+- Repetidas do sorteio anterior: 2 85 92 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 12 | 10.00 |
+| J+5 | 5 | 11 | 10.20 |
+
+### Lente coluna±10 (registrada antes do sorteio)
+acertos: {'coluna±10': 8} (esperado 10,00 cada)
+  coluna±10       n=1 média 8.000 z=-1.00
+
+## C2990 (21/10/2026): 04 06 11 19 25 27 29 32 35 37 42 52 63 66 67 70 76 80 81 99
+
+# Conferência do C2990
+
+Resultado: 04 06 11 19 25 27 29 32 35 37 42 52 63 66 67 70 76 80 81 99 (soma 921, 9 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 9.80 | J1:5, J2:10, J3:10, J4:11, J5:10, J6:9, J7:9, J8:13, J9:13, J10:8 |
+| F — Cobertura da falha | 5 | 12 | 9.40 | F1:10, F2:8, F3:7, F4:10, F5:12 |
+| U — Impopular | 1 | 8 | 8.00 | U1:8 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 11 | 11.00 | Y1:11 |
+| H — Hill-climbing sobre o conjunto | 1 | 11 | 11.00 | H1:11 |
+| Z — Trazidos pelo Rafael | 2 | 10 | 9.50 | Z1:10, Z2:9 |
+| N — Baixa sobreposição (19+) | 1 | 10 | 10.00 | N1:10 |
+| C — Consenso | 2 | 9 | 8.00 | CA:7, CB:9 |
+
+Todos os 24 jogos: melhor 13, média 9.62 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 6: 00 01 42 67 83 88
+- Saíram 2 delas: 42 67 (esperado 1.2)
+- Faltam agora 4: 00 01 83 88
+- Repetidas do sorteio anterior: 4 06 25 32 99 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 12 | 10.10 |
+| R10 | 10 | 14 | 10.10 |
+| J+5 | 5 | 12 | 9.80 |
+
+## C2991 (23/10/2026): 05 08 16 20 29 33 36 40 43 48 50 55 62 66 67 70 72 85 96 99
+
+# Conferência do C2991
+
+Resultado: 05 08 16 20 29 33 36 40 43 48 50 55 62 66 67 70 72 85 96 99 (soma 1000, 12 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 14 | 9.80 | J1:6, J2:13, J3:10, J4:7, J5:7, J6:11, J7:9, J8:14, J9:11, J10:10 |
+| F — Cobertura da falha | 5 | 11 | 9.60 | F1:9, F2:10, F3:7, F4:11, F5:11 |
+| U — Impopular | 1 | 12 | 12.00 | U1:12 |
+| E — Edge das três lentes | 1 | 14 | 14.00 | E1:14 |
+| Y — Jogo do Rafael | 1 | 9 | 9.00 | Y1:9 |
+| H — Hill-climbing sobre o conjunto | 1 | 11 | 11.00 | H1:11 |
+| Z — Trazidos pelo Rafael | 2 | 12 | 9.50 | Z1:12, Z2:7 |
+| N — Baixa sobreposição (19+) | 1 | 9 | 9.00 | N1:9 |
+| C — Consenso | 2 | 10 | 9.00 | CA:8, CB:10 |
+
+Todos os 24 jogos: melhor 14, média 9.92 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 4: 00 01 83 88
+- Saíram 0 delas: — (esperado 0.8)
+- Faltam agora 4: 00 01 83 88
+- Repetidas do sorteio anterior: 5 29 66 67 70 99 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 15 | 10.10 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 13 | 10.80 |
+
+## C2992 (26/10/2026): 03 05 07 15 22 23 24 36 37 39 42 44 45 47 49 50 69 74 83 90
+
+# Conferência do C2992
+
+Resultado: 03 05 07 15 22 23 24 36 37 39 42 44 45 47 49 50 69 74 83 90 (soma 804, 8 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 14 | 10.40 | J1:10, J2:13, J3:6, J4:14, J5:11, J6:10, J7:9, J8:9, J9:9, J10:13 |
+| F — Cobertura da falha | 5 | 14 | 10.20 | F1:8, F2:9, F3:14, F4:11, F5:9 |
+| U — Impopular | 1 | 6 | 6.00 | U1:6 |
+| E — Edge das três lentes | 1 | 9 | 9.00 | E1:9 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 8 | 8.00 | H1:8 |
+| Z — Trazidos pelo Rafael | 2 | 14 | 11.00 | Z1:8, Z2:14 |
+| N — Baixa sobreposição (19+) | 1 | 11 | 11.00 | N1:11 |
+| C — Consenso | 2 | 9 | 8.50 | CA:9, CB:8 |
+
+Todos os 24 jogos: melhor 14, média 9.92 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 4: 00 01 83 88
+- Saíram 1 delas: 83 (esperado 0.8)
+- Faltam agora 3: 00 01 88
+- Repetidas do sorteio anterior: 3 05 36 50 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 12 | 10.00 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 10 | 9.60 |
+
+## C2993 (28/10/2026): 00 04 09 15 16 21 26 40 46 53 60 71 72 76 82 86 87 93 96 98
+
+# Conferência do C2993
+
+Resultado: 00 04 09 15 16 21 26 40 46 53 60 71 72 76 82 86 87 93 96 98 (soma 1051, 13 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 12 | 9.80 | J1:10, J2:11, J3:10, J4:11, J5:12, J6:7, J7:9, J8:11, J9:7, J10:10 |
+| F — Cobertura da falha | 5 | 12 | 10.20 | F1:10, F2:10, F3:12, F4:9, F5:10 |
+| U — Impopular | 1 | 13 | 13.00 | U1:13 |
+| E — Edge das três lentes | 1 | 9 | 9.00 | E1:9 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 9 | 9.00 | H1:9 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 8.50 | Z1:11, Z2:6 |
+| N — Baixa sobreposição (19+) | 1 | 13 | 13.00 | N1:13 |
+| C — Consenso | 2 | 11 | 11.00 | CA:11, CB:11 |
+
+Todos os 24 jogos: melhor 13, média 10.08 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 3: 00 01 88
+- Saíram 1 delas: 00 (esperado 0.6)
+- Faltam agora 2: 01 88
+- Repetidas do sorteio anterior: 1 15 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 16 | 10.00 |
+| R10 | 10 | 14 | 10.00 |
+| J+5 | 5 | 12 | 10.60 |
+
+## C2994 (30/10/2026): 03 04 05 07 13 14 18 22 32 34 43 50 52 58 73 75 84 85 87 90
+
+# Conferência do C2994
+
+Resultado: 03 04 05 07 13 14 18 22 32 34 43 50 52 58 73 75 84 85 87 90 (soma 849, 11 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 9.80 | J1:8, J2:8, J3:10, J4:8, J5:10, J6:13, J7:11, J8:13, J9:11, J10:6 |
+| F — Cobertura da falha | 5 | 13 | 11.00 | F1:11, F2:8, F3:11, F4:13, F5:12 |
+| U — Impopular | 1 | 10 | 10.00 | U1:10 |
+| E — Edge das três lentes | 1 | 9 | 9.00 | E1:9 |
+| Y — Jogo do Rafael | 1 | 12 | 12.00 | Y1:12 |
+| H — Hill-climbing sobre o conjunto | 1 | 12 | 12.00 | H1:12 |
+| Z — Trazidos pelo Rafael | 2 | 9 | 9.00 | Z1:9, Z2:9 |
+| N — Baixa sobreposição (19+) | 1 | 6 | 6.00 | N1:6 |
+| C — Consenso | 2 | 9 | 8.50 | CA:9, CB:8 |
+
+Todos os 24 jogos: melhor 13, média 9.88 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 2: 01 88
+- Saíram 0 delas: — (esperado 0.4)
+- Faltam agora 2: 01 88
+- Repetidas do sorteio anterior: 2 04 87 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 14 | 10.00 |
+| R10 | 10 | 15 | 10.10 |
+| J+5 | 5 | 13 | 11.00 |
+
+## C2995 (04/11/2026): 04 12 19 20 23 26 31 33 40 49 51 58 61 66 68 74 75 83 85 92
+
+# Conferência do C2995
+
+Resultado: 04 12 19 20 23 26 31 33 40 49 51 58 61 66 68 74 75 83 85 92 (soma 970, 10 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 12 | 9.60 | J1:10, J2:9, J3:12, J4:9, J5:9, J6:12, J7:9, J8:8, J9:11, J10:7 |
+| F — Cobertura da falha | 5 | 12 | 9.60 | F1:12, F2:9, F3:10, F4:8, F5:9 |
+| U — Impopular | 1 | 8 | 8.00 | U1:8 |
+| E — Edge das três lentes | 1 | 13 | 13.00 | E1:13 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 12 | 12.00 | H1:12 |
+| Z — Trazidos pelo Rafael | 2 | 14 | 13.50 | Z1:14, Z2:13 |
+| N — Baixa sobreposição (19+) | 1 | 11 | 11.00 | N1:11 |
+| C — Consenso | 2 | 11 | 11.00 | CA:11, CB:11 |
+
+Todos os 24 jogos: melhor 14, média 10.29 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 2: 01 88
+- Saíram 0 delas: — (esperado 0.4)
+- Faltam agora 2: 01 88
+- Repetidas do sorteio anterior: 4 04 58 75 85 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 13 | 9.90 |
+| J+5 | 5 | 11 | 10.00 |
+
+## C2996 (06/11/2026): 11 13 16 25 29 34 35 36 39 40 49 63 66 76 77 83 90 92 93 95
+
+# Conferência do C2996
+
+Resultado: 11 13 16 25 29 34 35 36 39 40 49 63 66 76 77 83 90 92 93 95 (soma 1062, 8 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 15 | 9.90 | J1:8, J2:7, J3:13, J4:7, J5:12, J6:10, J7:7, J8:8, J9:12, J10:15 |
+| F — Cobertura da falha | 5 | 12 | 10.60 | F1:12, F2:11, F3:10, F4:12, F5:8 |
+| U — Impopular | 1 | 13 | 13.00 | U1:13 |
+| E — Edge das três lentes | 1 | 8 | 8.00 | E1:8 |
+| Y — Jogo do Rafael | 1 | 9 | 9.00 | Y1:9 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 10 | 9.00 | Z1:8, Z2:10 |
+| N — Baixa sobreposição (19+) | 1 | 11 | 11.00 | N1:11 |
+| C — Consenso | 2 | 10 | 10.00 | CA:10, CB:10 |
+
+Todos os 24 jogos: melhor 15, média 10.04 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 2: 01 88
+- Saíram 0 delas: — (esperado 0.4)
+- Faltam agora 2: 01 88
+- Repetidas do sorteio anterior: 5 40 49 66 83 92 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 15 | 9.00 |
+
+## C2997 (09/11/2026): 03 09 10 11 13 17 21 30 34 35 39 45 70 73 76 78 79 81 82 98
+
+# Conferência do C2997
+
+Resultado: 03 09 10 11 13 17 21 30 34 35 39 45 70 73 76 78 79 81 82 98 (soma 904, 8 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 9.80 | J1:10, J2:8, J3:8, J4:12, J5:10, J6:7, J7:9, J8:10, J9:11, J10:13 |
+| F — Cobertura da falha | 5 | 13 | 10.80 | F1:13, F2:7, F3:10, F4:11, F5:13 |
+| U — Impopular | 1 | 11 | 11.00 | U1:11 |
+| E — Edge das três lentes | 1 | 7 | 7.00 | E1:7 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 8 | 7.00 | Z1:6, Z2:8 |
+| N — Baixa sobreposição (19+) | 1 | 13 | 13.00 | N1:13 |
+| C — Consenso | 2 | 9 | 9.00 | CA:9, CB:9 |
+
+Todos os 24 jogos: melhor 13, média 9.79 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 2: 01 88
+- Saíram 0 delas: — (esperado 0.4)
+- Faltam agora 2: 01 88
+- Repetidas do sorteio anterior: 6 11 13 34 35 39 76 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 15 | 10.20 |
+| R10 | 10 | 12 | 9.90 |
+| J+5 | 5 | 13 | 9.60 |
+
+## C2998 (11/11/2026): 01 08 18 25 26 28 34 40 44 49 50 52 54 72 78 80 81 82 85 94
+
+# Conferência do C2998
+
+Resultado: 01 08 18 25 26 28 34 40 44 49 50 52 54 72 78 80 81 82 85 94 (soma 1001, 15 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 12 | 10.40 | J1:9, J2:12, J3:10, J4:10, J5:10, J6:10, J7:10, J8:9, J9:12, J10:12 |
+| F — Cobertura da falha | 5 | 11 | 9.00 | F1:7, F2:7, F3:11, F4:10, F5:10 |
+| U — Impopular | 1 | 10 | 10.00 | U1:10 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 8 | 8.00 | Y1:8 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 10 | 10.00 | Z1:10, Z2:10 |
+| N — Baixa sobreposição (19+) | 1 | 9 | 9.00 | N1:9 |
+| C — Consenso | 2 | 6 | 6.00 | CA:6, CB:6 |
+
+Todos os 24 jogos: melhor 12, média 9.54 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 2: 01 88
+- Saíram 1 delas: 01 (esperado 0.4)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 4 34 78 81 82 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 14 | 10.00 |
+| R10 | 10 | 12 | 10.00 |
+| J+5 | 5 | 10 | 9.20 |
+
+## C2999 (13/11/2026): 01 02 05 08 14 17 24 32 37 41 44 55 58 59 71 74 76 79 80 92
+
+# Conferência do C2999
+
+Resultado: 01 02 05 08 14 17 24 32 37 41 44 55 58 59 71 74 76 79 80 92 (soma 869, 11 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 14 | 10.30 | J1:9, J2:10, J3:14, J4:7, J5:11, J6:11, J7:10, J8:11, J9:10, J10:10 |
+| F — Cobertura da falha | 5 | 12 | 9.60 | F1:7, F2:7, F3:12, F4:11, F5:11 |
+| U — Impopular | 1 | 9 | 9.00 | U1:9 |
+| E — Edge das três lentes | 1 | 8 | 8.00 | E1:8 |
+| Y — Jogo do Rafael | 1 | 8 | 8.00 | Y1:8 |
+| H — Hill-climbing sobre o conjunto | 1 | 11 | 11.00 | H1:11 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 10.50 | Z1:10, Z2:11 |
+| N — Baixa sobreposição (19+) | 1 | 13 | 13.00 | N1:13 |
+| C — Consenso | 2 | 10 | 9.50 | CA:9, CB:10 |
+
+Todos os 24 jogos: melhor 14, média 10.00 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 4 01 08 44 80 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 9.90 |
+| R10 | 10 | 12 | 10.00 |
+| J+5 | 5 | 12 | 9.60 |
+
+## C3000 (16/11/2026): 00 05 07 11 19 21 24 36 37 38 46 48 59 69 74 75 81 92 95 99
+
+# Conferência do C3000
+
+Resultado: 00 05 07 11 19 21 24 36 37 38 46 48 59 69 74 75 81 92 95 99 (soma 936, 8 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 9.70 | J1:11, J2:10, J3:9, J4:13, J5:8, J6:12, J7:6, J8:8, J9:11, J10:9 |
+| F — Cobertura da falha | 5 | 12 | 9.80 | F1:10, F2:12, F3:12, F4:8, F5:7 |
+| U — Impopular | 1 | 7 | 7.00 | U1:7 |
+| E — Edge das três lentes | 1 | 9 | 9.00 | E1:9 |
+| Y — Jogo do Rafael | 1 | 9 | 9.00 | Y1:9 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 11.00 | Z1:11, Z2:11 |
+| N — Baixa sobreposição (19+) | 1 | 10 | 10.00 | N1:10 |
+| C — Consenso | 2 | 5 | 5.00 | CA:5, CB:5 |
+
+Todos os 24 jogos: melhor 13, média 9.29 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 6 05 24 37 59 74 92 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 12 | 10.00 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 13 | 10.60 |
+
+## C3001 (18/11/2026): 04 06 12 14 25 44 45 49 51 54 56 66 69 72 73 79 89 94 97 98
+
+# Conferência do C3001
+
+Resultado: 04 06 12 14 25 44 45 49 51 54 56 66 69 72 73 79 89 94 97 98 (soma 1097, 11 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 10.50 | J1:11, J2:12, J3:11, J4:9, J5:13, J6:10, J7:11, J8:8, J9:9, J10:11 |
+| F — Cobertura da falha | 5 | 11 | 7.80 | F1:5, F2:8, F3:8, F4:7, F5:11 |
+| U — Impopular | 1 | 10 | 10.00 | U1:10 |
+| E — Edge das três lentes | 1 | 12 | 12.00 | E1:12 |
+| Y — Jogo do Rafael | 1 | 7 | 7.00 | Y1:7 |
+| H — Hill-climbing sobre o conjunto | 1 | 13 | 13.00 | H1:13 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 9.50 | Z1:11, Z2:8 |
+| N — Baixa sobreposição (19+) | 1 | 11 | 11.00 | N1:11 |
+| C — Consenso | 2 | 10 | 9.50 | CA:9, CB:10 |
+
+Todos os 24 jogos: melhor 13, média 9.79 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 1 69 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 10 | 8.60 |
+
+## C3002 (23/11/2026): 22 23 28 34 35 37 41 44 48 49 58 62 73 74 77 83 85 91 93 98
+
+# Conferência do C3002
+
+Resultado: 22 23 28 34 35 37 41 44 48 49 58 62 73 74 77 83 85 91 93 98 (soma 1155, 9 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 10.40 | J1:10, J2:9, J3:13, J4:8, J5:13, J6:10, J7:11, J8:10, J9:10, J10:10 |
+| F — Cobertura da falha | 5 | 13 | 9.20 | F1:5, F2:13, F3:11, F4:10, F5:7 |
+| U — Impopular | 1 | 9 | 9.00 | U1:9 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 11 | 11.00 | Y1:11 |
+| H — Hill-climbing sobre o conjunto | 1 | 11 | 11.00 | H1:11 |
+| Z — Trazidos pelo Rafael | 2 | 10 | 9.00 | Z1:8, Z2:10 |
+| N — Baixa sobreposição (19+) | 1 | 10 | 10.00 | N1:10 |
+| C — Consenso | 2 | 8 | 7.50 | CA:8, CB:7 |
+
+Todos os 24 jogos: melhor 13, média 9.79 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 4 44 49 73 98 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 15 | 9.80 |
+| R10 | 10 | 13 | 10.00 |
+| J+5 | 5 | 10 | 9.20 |
+
+## C3003 (25/11/2026): 15 16 20 21 28 35 36 51 56 58 64 66 67 68 71 72 79 90 92 98
+
+# Conferência do C3003
+
+Resultado: 15 16 20 21 28 35 36 51 56 58 64 66 67 68 71 72 79 90 92 98 (soma 1103, 13 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 10.20 | J1:11, J2:9, J3:13, J4:7, J5:11, J6:8, J7:10, J8:10, J9:12, J10:11 |
+| F — Cobertura da falha | 5 | 11 | 8.60 | F1:11, F2:8, F3:10, F4:7, F5:7 |
+| U — Impopular | 1 | 13 | 13.00 | U1:13 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 10 | 10.00 | H1:10 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 11.00 | Z1:11, Z2:11 |
+| N — Baixa sobreposição (19+) | 1 | 9 | 9.00 | N1:9 |
+| C — Consenso | 2 | 10 | 9.50 | CA:9, CB:10 |
+
+Todos os 24 jogos: melhor 13, média 9.96 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 4 28 35 58 98 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 13 | 10.10 |
+| J+5 | 5 | 11 | 9.00 |
+
+## C3004 (27/11/2026): 10 17 18 28 32 34 35 43 46 51 54 58 60 61 65 77 79 82 87 94
+
+# Conferência do C3004
+
+Resultado: 10 17 18 28 32 34 35 43 46 51 54 58 60 61 65 77 79 82 87 94 (soma 1031, 11 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 13 | 9.90 | J1:10, J2:7, J3:13, J4:10, J5:12, J6:10, J7:10, J8:10, J9:8, J10:9 |
+| F — Cobertura da falha | 5 | 13 | 11.00 | F1:13, F2:10, F3:12, F4:11, F5:9 |
+| U — Impopular | 1 | 13 | 13.00 | U1:13 |
+| E — Edge das três lentes | 1 | 8 | 8.00 | E1:8 |
+| Y — Jogo do Rafael | 1 | 7 | 7.00 | Y1:7 |
+| H — Hill-climbing sobre o conjunto | 1 | 13 | 13.00 | H1:13 |
+| Z — Trazidos pelo Rafael | 2 | 11 | 10.00 | Z1:9, Z2:11 |
+| N — Baixa sobreposição (19+) | 1 | 11 | 11.00 | N1:11 |
+| C — Consenso | 2 | 11 | 11.00 | CA:11, CB:11 |
+
+Todos os 24 jogos: melhor 13, média 10.33 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 5 28 35 51 58 79 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 14 | 10.00 |
+| J+5 | 5 | 14 | 10.00 |
+
+## C3005 (30/11/2026): 05 08 15 16 19 30 34 45 46 52 57 58 74 75 80 84 85 92 93 96
+
+# Conferência do C3005
+
+Resultado: 05 08 15 16 19 30 34 45 46 52 57 58 74 75 80 84 85 92 93 96 (soma 1064, 12 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 12 | 9.70 | J1:10, J2:11, J3:12, J4:9, J5:8, J6:11, J7:6, J8:10, J9:10, J10:10 |
+| F — Cobertura da falha | 5 | 13 | 10.40 | F1:9, F2:8, F3:12, F4:10, F5:13 |
+| U — Impopular | 1 | 15 | 15.00 | U1:15 |
+| E — Edge das três lentes | 1 | 11 | 11.00 | E1:11 |
+| Y — Jogo do Rafael | 1 | 11 | 11.00 | Y1:11 |
+| H — Hill-climbing sobre o conjunto | 1 | 7 | 7.00 | H1:7 |
+| Z — Trazidos pelo Rafael | 2 | 12 | 10.50 | Z1:12, Z2:9 |
+| N — Baixa sobreposição (19+) | 1 | 10 | 10.00 | N1:10 |
+| C — Consenso | 2 | 12 | 11.50 | CA:12, CB:11 |
+
+Todos os 24 jogos: melhor 15, média 10.29 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 3 34 46 58 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 13 | 10.00 |
+| R10 | 10 | 15 | 10.00 |
+| J+5 | 5 | 12 | 11.00 |
+
+## C3006 (02/12/2026): 01 02 07 12 13 14 20 21 28 38 50 59 62 65 81 83 84 86 91 97
+
+# Conferência do C3006
+
+Resultado: 01 02 07 12 13 14 20 21 28 38 50 59 62 65 81 83 84 86 91 97 (soma 914, 10 pares)
+
+| Grupo | Jogos | Melhor | Média | Acertos por jogo |
+|---|---|---|---|---|
+| J — Espiral de núcleo rígido | 10 | 12 | 10.20 | J1:12, J2:10, J3:8, J4:8, J5:11, J6:12, J7:11, J8:10, J9:11, J10:9 |
+| F — Cobertura da falha | 5 | 12 | 10.00 | F1:12, F2:12, F3:7, F4:9, F5:10 |
+| U — Impopular | 1 | 9 | 9.00 | U1:9 |
+| E — Edge das três lentes | 1 | 12 | 12.00 | E1:12 |
+| Y — Jogo do Rafael | 1 | 10 | 10.00 | Y1:10 |
+| H — Hill-climbing sobre o conjunto | 1 | 8 | 8.00 | H1:8 |
+| Z — Trazidos pelo Rafael | 2 | 10 | 9.00 | Z1:8, Z2:10 |
+| N — Baixa sobreposição (19+) | 1 | 6 | 6.00 | N1:6 |
+| C — Consenso | 2 | 7 | 6.50 | CA:7, CB:6 |
+
+Todos os 24 jogos: melhor 12, média 9.50 (esperado 10,00).
+
+## Ciclo (iniciado em C2978)
+- Antes do sorteio faltavam 1: 88
+- Saíram 0 delas: — (esperado 0.2)
+- Faltam agora 1: 88
+- Repetidas do sorteio anterior: 1 84 (esperado 4,0)
+
+Ledger atualizado: /home/user/marketingdigitalportoalegre/data/ledger_grupos.csv
+
+### Grupos acompanhados
+| Grupo | Jogos | Melhor | Média |
+|---|---|---|---|
+| K10 | 10 | 12 | 10.00 |
+| R10 | 10 | 14 | 10.00 |
+| J+5 | 5 | 12 | 10.00 |
+
+## Painel de predição (histórico até C3006)
+  regressão logística                AUC=0.4994 | log-loss 0.50045 (taxa-base 0.50040) | top-50 9.980 (z=-0.32) | top-20 4.004 (z=+0.08) | melhor sorteio 15
+  CONTROLE (rótulos embaralhados)    AUC=0.5051 | log-loss 0.50048 (taxa-base 0.50040) | top-50 10.141 (z=+2.21) | top-20 4.051 (z=+0.99) | melhor sorteio 17
+
+VEREDITO: SEM SINAL: indistinguível do acaso e do controle.
+Linha registrada em data/painel_log.csv
+
+## Semáforos
+Painel em relatorios/SEMAFORO_C3006.md (nenhuma hipótese do painel está confirmada).
+
+## Previsões registradas para o C3007 (antes do sorteio)
+previsões gravadas para o C3007 (usando dados até C3006)
+coluna±10       01 02 03 04 06 10 11 12 14 17 18 22 23 24 28 30 31 38 40 43 45 46 48 49 51 52 54 55 60 62 65 66 69 71 72 73 74 75 76 78 79 81 83 86 87 91 92 93 94 96
+projeção do C3007 registrada (dados até C3006, 2026-12-04T08:31:59Z)
+  B1 análogos-1  top-20: 01 10 15 22 24 45 48 53 54 60 64 65 69 71 72 78 83 84 89 90
+  B2 análogos-3  top-20: 01 06 10 24 26 31 34 40 43 48 49 50 51 54 68 72 76 88 91 98
+  B3 markov      top-20: 11 13 24 26 31 38 41 43 44 47 48 49 53 54 61 76 79 82 85 92
+  B4 rotação     top-20: 03 04 05 11 12 19 29 41 50 53 56 72 74 75 77 82 88 92 93 98
+  B5 ritmo       top-20: 13 14 20 22 23 26 27 28 31 33 37 40 41 44 48 49 73 78 81 91
+  B6 conjunto    top-20: 01 10 11 24 26 31 40 41 48 49 50 53 54 64 67 72 74 82 91 98
+
+Nada aqui prevê o sorteio: as previsões existem para serem testadas (CLAUDE.md, seções 6 e 10).
+
+Relatório: relatorios/ROBO_C3006.md
+
+====================================================================================================
+8. RISCO E RETORNO DO PRÓXIMO CONCURSO
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ python3 lab/risco.py --jogos 24 --jackpot 0.5 --concursos 52   (prêmio estimado do C3007: R$ 500 mil)
+----------------------------------------------------------------------------------------------------
+24 jogos, custo R$ 72/concurso, jackpot R$ 0.5 mi (ganhador único)
+retorno esperado por bilhete R$ 0.65 (22% do preço) | por concurso R$ 15.67 (perda esperada R$ 56.33)
+P(algum prêmio em um concurso) ≈ 24.1% | P(15+ em um concurso) ≈ 24.1%
+
+Tempo até ter 50% de chance de ver pelo menos um (supondo concursos independentes e jogos independentes):
+  15 acertos ou mais                2 concursos (≈ 0.0 anos a 3 concursos por semana)
+  19 ou mais                    9,876 concursos (≈ 63.3 anos a 3 concursos por semana)
+  20 acertos                  328,454 concursos (≈ 2,105.5 anos a 3 concursos por semana)
+  20 ou 0 acertos             164,227 concursos (≈ 1,052.7 anos a 3 concursos por semana)
+
+Simulação: 52 concursos seguidos (100,000 trajetórias), gasto total R$ 3,744
+  percentil  5 do resultado líquido: R$       -3,620
+  percentil 25 do resultado líquido: R$       -3,540
+  percentil 50 do resultado líquido: R$       -3,442
+  percentil 75 do resultado líquido: R$       -3,249
+  percentil 95 do resultado líquido: R$       -1,159
+  média R$ -2,967 | P(terminar no lucro) = 0.48% | P(perder mais de 90% do gasto) = 59.3%
+  Observação: a média inclui o jackpot, que quase nunca ocorre; a mediana mostra o que de fato acontece.
+[código de saída: 0]
+
+====================================================================================================
+9. TESTES DE REGRESSÃO
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ python3 -m unittest discover -s tests -v
+----------------------------------------------------------------------------------------------------
+test_desempate_aleatorio (test_movimento.SemVazamento.test_desempate_aleatorio) ... ok
+test_futuro_trocado_nao_muda_a_projecao (test_movimento.SemVazamento.test_futuro_trocado_nao_muda_a_projecao) ... ok
+test_c2988 (test_referencia.Dados.test_c2988) ... ok
+test_integridade (test_referencia.Dados.test_integridade) ... ok
+test_arquivos_de_jogos_validos (test_referencia.Jogos.test_arquivos_de_jogos_validos) ... ok
+test_conferencia_c2988_reproduz (test_referencia.Jogos.test_conferencia_c2988_reproduz) ... ok
+test_piso_garantido (test_referencia.Jogos.test_piso_garantido) ... ok
+test_chances_exatas (test_referencia.Matematica.test_chances_exatas) ... ok
+test_provas_compilam (test_referencia.ProvasLean.test_provas_compilam) ... skipped 'Lean não instalado'
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.356s
+
+OK (skipped=1)
+[código de saída: 0]
+O teste das provas em Lean é pulado quando o Lean não está instalado no contêiner.
+
+====================================================================================================
+10. O QUE MUDOU NO PROJETO NESTA RODADA
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+$ git show --stat (commits da rodada)
+----------------------------------------------------------------------------------------------------
+4736b6c Planilha até C3006, movimentação sorteio a sorteio (18 testes, sem sinal), projeção forward B1–B6 e robô sem previsões retroativas
+ .claude/skills/novo-resultado/SKILL.md |   2 +-
+ .claude/skills/validar-dados/SKILL.md  |   2 +-
+ CLAUDE.md                              |  30 +-
+ data/Lotomania.csv                     |  19 +
+ data/ledger_grupos.csv                 | 216 +++++++++++
+ data/lentes_forward.csv                |   2 +
+ data/lentes_previsoes.json             |   2 +-
+ data/painel_log.csv                    |   1 +
+ data/projecoes_previsoes.json          | 464 +++++++++++++++++++++++
+ data/semaforo_estado.json              |   2 +-
+ lab/atualizar_api.py                   |  34 ++
+ lab/conferir.py                        |   6 +-
+ lab/dados.py                           |   5 +-
+ lab/lentes_forward.py                  |  18 +-
+ lab/movimento.py                       | 112 ++++++
+ lab/perguntas.py                       |  14 +-
+ lab/projecao.py                        |  55 +++
+ lab/robo.py                            | 137 ++++---
+ relatorios/100_PERGUNTAS.md            |  16 +-
+ relatorios/C2989.md                    |  23 ++
+ relatorios/C2990.md                    |  23 ++
+ relatorios/C2991.md                    |  23 ++
+ relatorios/C2992.md                    |  23 ++
+ relatorios/C2993.md                    |  23 ++
+ relatorios/C2994.md                    |  23 ++
+ relatorios/C2995.md                    |  23 ++
+ relatorios/C2996.md                    |  23 ++
+ relatorios/C2997.md                    |  23 ++
+ relatorios/C2998.md                    |  23 ++
+ relatorios/C2999.md                    |  23 ++
+ relatorios/C3000.md                    |  23 ++
+ relatorios/C3001.md                    |  23 ++
+ relatorios/C3002.md                    |  23 ++
+ relatorios/C3003.md                    |  23 ++
+ relatorios/C3004.md                    |  23 ++
+ relatorios/C3005.md                    |  23 ++
+ relatorios/C3006.md                    |  23 ++
+ relatorios/PREREG_movimento.md         |  55 +++
+ relatorios/ROBO_C3006.md               | 658 +++++++++++++++++++++++++++++++++
+ relatorios/SEMAFORO_C3006.md           |  54 +++
+ tests/test_movimento.py                |  23 ++
+ 41 files changed, 2256 insertions(+), 85 deletions(-)
+3c1b1af risco.py: mostra prêmio estimado com decimais
+ lab/risco.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[código de saída: 0]
+
+Correções que viraram regra (CLAUDE.md, seção 12):
+6. Previsão forward só é registrada depois do último resultado conhecido e antes do sorteio alvo, com dados anteriores ao alvo.
+7. conferir.py: título do ciclo era fixo (C2978) e, com ciclo recém-fechado, 'faltam agora' saía com 100 dezenas. Corrigido.
+8. HTTP 403 da Caixa não é 'concurso não publicado': o robô distingue e avisa.
+Outras: ledger de C2989–C3006 marcado 'acompanhamento (aposta não confirmada)'; grupos K10, R10 e J+5 acompanhados a cada
+sorteio; script de preparação do ambiente instala as dependências em sessões novas (comprova-se na próxima sessão).
+
+====================================================================================================
+11. PRÓXIMOS PASSOS
+====================================================================================================
+1. Quando o C3007 sair: enviar a planilha nova (ou as 20 dezenas) e rodar python3 lab/robo.py.
+2. Informar quais jogos foram apostados de C2989 a C3006, se algum, para corrigir o ledger.
+3. Testes forward seguem a cada sorteio: projeções B1–B6 e lente coluna±10 (decisão após 100 sorteios).
+4. Lembrete: com prêmio de R$ 500 mil o retorno esperado é ≈ 22% do preço; o gasto deve caber no que se aceita perder.
+
+Lembrete permanente (CLAUDE.md, seção 10): nada aqui prevê o sorteio; a chance de 20 acertos é 1 em 11.372.636 por bilhete.

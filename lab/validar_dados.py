@@ -16,14 +16,14 @@ def verificar():
     if len({tuple(sorted(d)) for d in dz}) != len(dz): erros.append("sorteios idênticos encontrados")
     ref = os.path.join(RAIZ, "data", "historico.csv")
     if os.path.exists(ref):
-        api = {int(r["concurso"]): sorted(int(r[f"B{i}"]) for i in range(1, 21)) for r in csv.DictReader(open(ref))}
+        with open(ref) as fh: api = {int(r["concurso"]): sorted(int(r[f"B{i}"]) for i in range(1, 21)) for r in csv.DictReader(fh)}
         dif = [c for c, d in zip(cs, dz) if c in api and sorted(d) != api[c]]
         if dif: erros.append(f"{len(dif)} concursos divergem da API (ex.: C{dif[0]})")
         falt = [c for c in cs if c not in api]
         if falt: avisos.append(f"{len(falt)} concursos fora de historico.csv (ex.: C{falt[0]})")
     ordem = os.path.join(RAIZ, "data", "historico_ordem.csv")
     if os.path.exists(ordem):
-        o = {int(r[0]): sorted(int(x) for x in r[2:22]) for r in list(csv.reader(open(ordem)))[1:]}
+        with open(ordem) as fh: o = {int(r[0]): sorted(int(x) for x in r[2:22]) for r in list(csv.reader(fh))[1:]}
         dif = [c for c, d in zip(cs, dz) if c in o and sorted(d) != o[c]]
         if dif: erros.append(f"{len(dif)} concursos divergem da ordem de saída")
     return erros, avisos, len(cs), cs[-1]
