@@ -17,7 +17,7 @@ if __name__ == "__main__":
     premios = dict(PREMIO); premios[20] = a.jackpot * 1e6
     ks = [0, 15, 16, 17, 18, 19, 20]; ps = np.array([p_k(k) for k in ks]); pr = np.array([premios[k] for k in ks])
     ev = float((ps * pr).sum()); var = float((ps * pr ** 2).sum() - ev ** 2)
-    print(f"{N} jogos, custo R$ {custo:,.0f}/concurso, jackpot R$ {a.jackpot:.0f} mi (ganhador único)")
+    print(f"{N} jogos, custo R$ {custo:,.0f}/concurso, jackpot R$ {a.jackpot:g} mi (ganhador único)")
     print(f"retorno esperado por bilhete R$ {ev:.2f} ({100*ev/3:.0f}% do preço) | por concurso R$ {N*ev:,.2f} (perda esperada R$ {custo-N*ev:,.2f})")
     print(f"P(algum prêmio em um concurso) ≈ {100*(1-(1-ps.sum())**N):.1f}% | P(15+ em um concurso) ≈ {100*(1-(1-ps[1:].sum())**N):.1f}%")
     print("\nTempo até ter 50% de chance de ver pelo menos um (supondo concursos independentes e jogos independentes):")
